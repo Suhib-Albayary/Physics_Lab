@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>استقصاء قاعدتي توصيل المقاومات (توالي، توازي)</title>
+  <style>
+    :root {
+      --bg-app: #080e1a;
+      --panel-bg: rgba(13, 22, 39, 0.9);
+      --panel-border: rgba(148, 163, 184, 0.24);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-danger: #f43f5e;
+      --card-bg: rgba(23, 36, 61, 0.88);
+      --math-bg: rgba(5, 10, 22, 0.84);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top Header Bar */
+    .top-bar {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 13px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      color: #fff;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      min-width: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-title span {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    /* Part Switcher Stepper */
+    .scene-stepper {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--card-bg);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--panel-border);
+    }
+
+    .step-pill {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+      border: none;
+      background: transparent;
+    }
+
+    .step-pill:hover {
+      color: var(--text-main);
+    }
+
+    .step-pill.active {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(14, 165, 233, 0.35);
+    }
+
+    .step-pill.done {
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--accent-emerald);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-icon {
+      border: 1px solid var(--panel-border);
+      background: var(--card-bg);
+      color: var(--text-main);
+      padding: 6px 9px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-icon:hover {
+      border-color: var(--accent-blue);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon.steps-btn {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      border: none;
+    }
+
+    /* Collapsible Right Side Instructions Drawer */
+    .side-drawer {
+      position: fixed;
+      top: 74px;
+      right: 10px;
+      width: 350px;
+      max-width: calc(100vw - 20px);
+      max-height: calc(100dvh - 260px);
+      z-index: 30;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .side-drawer.collapsed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .drawer-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(14, 165, 233, 0.14);
+    }
+
+    .drawer-header h2 {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .drawer-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.8rem;
+      line-height: 1.6;
+    }
+
+    .scene-card {
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+    }
+
+    .scene-card.active {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 1px var(--accent-blue);
+    }
+
+    .scene-card-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--accent-blue);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .scene-card ol {
+      padding-right: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* 3D Floating Instrument & Terminal Labels */
+    .floating-label {
+      position: fixed;
+      z-index: 12;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background: rgba(10, 18, 34, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 3px 8px;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+      white-space: nowrap;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .floating-label .lbl-title {
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      display: block;
+    }
+
+    .floating-label .lbl-val {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .floating-label.clickable-device {
+      pointer-events: auto;
+      cursor: pointer;
+      border-color: rgba(245, 158, 11, 0.6);
+    }
+
+    .floating-label.clickable-device:hover {
+      border-color: var(--accent-amber);
+      transform: translate(-50%, -50%) scale(1.05);
+    }
+
+    /* Interactive 3D Terminal Pins Overlay */
+    .terminal-pin {
+      position: fixed;
+      z-index: 16;
+      transform: translate(-50%, -50%);
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      cursor: grab;
+      touch-action: none;
+      background: rgba(15, 23, 42, 0.92);
+      color: #e2e8f0;
+      border: 1.5px solid rgba(148, 163, 184, 0.55);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .terminal-pin:active {
+      cursor: grabbing;
+    }
+
+    .terminal-pin.target-glow {
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.94);
+      color: #fff;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.32), 0 6px 16px rgba(0, 0, 0, 0.5);
+      animation: pinPulse 1.4s infinite ease-in-out;
+    }
+
+    .terminal-pin.selected-pin {
+      border-color: #f59e0b;
+      background: #f59e0b;
+      color: #0f172a;
+      transform: translate(-50%, -50%) scale(1.12);
+      animation: none;
+    }
+
+    .terminal-pin.snap-ready {
+      border-color: #10b981;
+      background: #10b981;
+      color: #052e16;
+      transform: translate(-50%, -50%) scale(1.22);
+      box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.38);
+      animation: none;
+    }
+
+    @keyframes pinPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45); }
+      50% { box-shadow: 0 0 0 7px rgba(56, 189, 248, 0.08); }
+    }
+
+    /* Math & Units LTR formatting */
+    .math-ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'Cambria Math', 'Consolas', 'Segoe UI', monospace;
+      font-weight: 700;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.1;
+      font-size: 0.86em;
+    }
+
+    .frac .num {
+      padding: 0 4px 1px;
+      border-bottom: 1.5px solid currentColor;
+    }
+
+    .frac .den {
+      padding: 1px 4px 0;
+    }
+
+    /* Bottom Interactive Workbench */
+    .workbench {
+      position: fixed;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      left: 10px;
+      right: 10px;
+      z-index: 22;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 9px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    .wb-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wb-prompt {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .wb-feedback {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: rgba(14, 165, 233, 0.16);
+      color: var(--accent-blue);
+    }
+
+    .wb-feedback.success {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--accent-emerald);
+    }
+
+    .wb-feedback.warn {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--accent-amber);
+    }
+
+    .wb-stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Wiring Progress Bar & Action Controls */
+    .wire-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .wire-step-card {
+      flex: 1 1 320px;
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .wire-progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .wire-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .action-cta {
+      padding: 8px 14px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(16, 185, 129, 0.32);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .action-cta:hover {
+      transform: translateY(-1px);
+    }
+
+    .action-cta.amber {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      box-shadow: 0 5px 15px rgba(245, 158, 11, 0.32);
+    }
+
+    .action-cta.danger {
+      background: linear-gradient(135deg, #e11d48, #f43f5e);
+      box-shadow: 0 5px 15px rgba(244, 63, 94, 0.32);
+    }
+
+    .action-cta.secondary {
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+      box-shadow: none;
+      color: var(--text-main);
+    }
+
+    /* Lab Data Recording Table */
+    .lab-record-wrap {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .record-table-box {
+      flex: 1 1 440px;
+      background: var(--math-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 10px;
+      overflow-x: auto;
+    }
+
+    .record-meta {
+      font-size: 0.76rem;
+      color: var(--accent-blue);
+      font-weight: 700;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    .doc-table th, .doc-table td {
+      padding: 5px 8px;
+      border: 1px solid var(--panel-border);
+      text-align: center;
+    }
+
+    .doc-table th {
+      background: rgba(148, 163, 184, 0.16);
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+
+    .doc-table td.val-cell {
+      font-weight: 800;
+      color: var(--accent-emerald);
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    /* Compact label mode for uncluttered 3D view on mobile */
+    body.hide-extra-labels .floating-label {
+      opacity: 0.14;
+      transform: translate(-50%, -50%) scale(0.82);
+    }
+    body.hide-extra-labels .terminal-pin:not(.target-glow):not(.selected-pin):not(.snap-ready) {
+      opacity: 0.25;
+      transform: translate(-50%, -50%) scale(0.78);
+    }
+
+    .calc-compare-box {
+      flex: 1 1 320px;
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 640px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.93) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-head {
+      padding: 13px 16px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(16, 185, 129, 0.24));
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-head h3 {
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .modal-content {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.83rem;
+      line-height: 1.6;
+    }
+
+    .summary-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+    }
+
+    /* Mobile Portrait & Small Screen Refinements */
+    @media (max-width: 768px) {
+      .top-bar {
+        padding: 6px 9px;
+        gap: 5px;
+        left: 7px;
+        right: 7px;
+        border-radius: 14px;
+      }
+      .brand {
+        flex: 1 1 auto;
+      }
+      .brand-badge {
+        width: 28px;
+        height: 28px;
+        font-size: 14px;
+      }
+      .brand-title span {
+        display: none;
+      }
+      .brand-title h1 {
+        font-size: 0.78rem;
+      }
+      .top-actions {
+        gap: 4px;
+      }
+      .btn-icon {
+        padding: 5px 7px;
+        font-size: 0.7rem;
+        border-radius: 8px;
+      }
+      .scene-stepper {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        padding: 3px;
+      }
+      .step-pill {
+        padding: 4px 4px;
+        font-size: 0.66rem;
+        flex: 1;
+      }
+      .side-drawer {
+        top: 94px;
+        right: 7px;
+        width: calc(100vw - 14px);
+        max-height: calc(100dvh - 260px);
+      }
+      .workbench {
+        left: 7px;
+        right: 7px;
+        padding: 8px 10px;
+        gap: 6px;
+        border-radius: 14px;
+      }
+      .wb-prompt {
+        font-size: 0.75rem;
+      }
+      .wb-feedback {
+        font-size: 0.69rem;
+        padding: 2px 7px;
+      }
+      .action-cta {
+        padding: 6px 10px;
+        font-size: 0.74rem;
+      }
+      .doc-table th, .doc-table td {
+        padding: 4px 5px;
+        font-size: 0.7rem;
+      }
+      .floating-label {
+        padding: 1px 5px;
+        border-radius: 7px;
+        background: rgba(10, 18, 34, 0.76);
+      }
+      .floating-label .lbl-title {
+        font-size: 0.5rem;
+        line-height: 1.1;
+      }
+      .floating-label .lbl-val {
+        font-size: 0.6rem;
+        line-height: 1.15;
+      }
+      .terminal-pin {
+        padding: 1.5px 4.5px;
+        font-size: 0.55rem;
+        border-width: 1px;
+        opacity: 0.86;
+      }
+      .terminal-pin.target-glow,
+      .terminal-pin.selected-pin,
+      .terminal-pin.snap-ready {
+        opacity: 1;
+        font-size: 0.6rem;
+        padding: 2px 6px;
+        z-index: 19;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .btn-icon .btn-lbl-hide {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Physics Lab Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D Floating Device Badges -->
+  <div id="lbl-psu" class="floating-label clickable-device" title="أدر العجل على مصدر الطاقة DC لتغيير الجهد">
+    <span class="lbl-title">مصدر الطاقة DC (أدر العجل)</span>
+    <span class="lbl-val math-ltr" id="badge-psu-v">3.60 V</span>
+  </div>
+
+  <div id="lbl-switch" class="floating-label clickable-device" title="اضغط لفتح أو إغلاق المفتاح S">
+    <span class="lbl-title">مفتاح الدارة (S)</span>
+    <span class="lbl-val" id="badge-switch-state">مفتوح 🔓</span>
+  </div>
+
+  <div id="lbl-ammeter" class="floating-label">
+    <span class="lbl-title">الأميتر (A)</span>
+    <span class="lbl-val math-ltr" id="badge-ammeter-i">0.00 A</span>
+  </div>
+
+  <div id="lbl-voltmeter" class="floating-label">
+    <span class="lbl-title">الفولتميتر (V)</span>
+    <span class="lbl-val math-ltr" id="badge-voltmeter-v">0.00 V</span>
+  </div>
+
+  <div id="lbl-r1" class="floating-label">
+    <span class="lbl-val math-ltr">R₁ = 6 Ω</span>
+  </div>
+  <div id="lbl-r2" class="floating-label">
+    <span class="lbl-val math-ltr">R₂ = 10 Ω</span>
+  </div>
+  <div id="lbl-r3" class="floating-label">
+    <span class="lbl-val math-ltr">R₃ = 20 Ω</span>
+  </div>
+
+  <!-- Parallel Junction Nodes (س) and (ص) -->
+  <div id="lbl-node-x" class="floating-label" style="display:none; border-color:#38bdf8;">
+    <span class="lbl-val">النقطة (س)</span>
+  </div>
+  <div id="lbl-node-y" class="floating-label" style="display:none; border-color:#10b981;">
+    <span class="lbl-val">النقطة (ص)</span>
+  </div>
+
+  <!-- Dynamic Terminal Pins Container -->
+  <div id="terminal-pins-layer"></div>
+
+  <!-- Live SVG Wire Dragging Preview Layer -->
+  <svg id="drag-wire-svg" style="position:fixed; inset:0; width:100vw; height:100dvh; z-index:15; pointer-events:none;"></svg>
+
+  <!-- Top Control Bar -->
+  <header class="top-bar" id="top-bar">
+    <div class="brand">
+      <div class="brand-badge">⚡</div>
+      <div class="brand-title">
+        <h1>استقصاء قاعدتي توصيل المقاومات (توالي، توازي)</h1>
+        <span>إيجاد المقاومة المكافئة عمليًا وحسابيًا باستخدام الأميتر والفولتميتر</span>
+      </div>
+    </div>
+
+    <div class="scene-stepper" id="stepper">
+      <button class="step-pill active" data-part="1">الجزء 1: التوصيل على التوالي</button>
+      <button class="step-pill" data-part="2">الجزء 2: التوصيل على التوازي</button>
+      <button class="step-pill" data-part="3">📊 المقارنة والاستنتاج</button>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn-icon steps-btn" id="drawer-toggle" title="خطوات التجربة">📖 الخطوات</button>
+      <button class="btn-icon" id="btn-labels-mode" title="إظهار أو تخفيف العناوين على المجسمات">🏷️ <span class="btn-lbl-hide">العناوين</span></button>
+      <button class="btn-icon" id="btn-schematic" title="مخطط الدارة (أ / ب)">📐 <span class="btn-lbl-hide">المخطط</span></button>
+      <button class="btn-icon" id="btn-voltage-modal" title="ضبط جهد المصدر">🎛️ <span class="btn-lbl-hide">الجهد</span></button>
+      <button class="btn-icon" id="btn-camera-view" title="تغيير زاوية الكاميرا">🎥</button>
+      <button class="btn-icon" id="btn-sound" title="الصوت">🔊</button>
+      <button class="btn-icon" id="btn-reset" title="إعادة التجربة">🔄</button>
+    </div>
+  </header>
+
+  <!-- Collapsible Right Side Instructions Drawer -->
+  <aside class="side-drawer collapsed" id="side-drawer">
+    <div class="drawer-header">
+      <h2>🧭 خطوات تنفيذ التجربة</h2>
+      <button class="close-btn" id="drawer-close">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="scene-card active" id="drawer-card-1">
+        <div class="scene-card-title"><span>الجزء 1: توصيل المقاومات على التوالي</span><span>🔗</span></div>
+        <ol>
+          <li>اختر ثلاث مقاومات معلومة (<span class="math-ltr">R₁=6Ω, R₂=10Ω, R₃=20Ω</span>).</li>
+          <li>تأكد أن المفتاح <span class="math-ltr">S</span> مفتوح والمصدر على جهد منخفض.</li>
+          <li>صل موجب المصدر بالمفتاح <span class="math-ltr">S</span>، ثم المفتاح ببداية <span class="math-ltr">R₁</span>.</li>
+          <li>صل نهاية <span class="math-ltr">R₁</span> ببداية <span class="math-ltr">R₂</span>، ونهاية <span class="math-ltr">R₂</span> ببداية <span class="math-ltr">R₃</span>.</li>
+          <li>صل نهاية <span class="math-ltr">R₃</span> بموجب الأميتر، وسالب الأميتر بسالب المصدر.</li>
+          <li>صل موجب الفولتميتر ببداية <span class="math-ltr">R₁</span>، وسالبه بنهاية <span class="math-ltr">R₃</span>.</li>
+          <li>أغلق المفتاح مدة قصيرة، وسجل <span class="math-ltr">V</span> و <span class="math-ltr">I</span>، ثم افتحه.</li>
+          <li>احسب <span class="math-ltr">R = V / I</span> وقارنها مع <span class="math-ltr">R = R₁ + R₂ + R₃</span>.</li>
+        </ol>
+      </div>
+      <div class="scene-card" id="drawer-card-2">
+        <div class="scene-card-title"><span>الجزء 2: توصيل المقاومات على التوازي</span><span>🔀</span></div>
+        <ol>
+          <li>استخدم المقاومات الثلاث نفسها وتأكد أن المفتاح مفتوح، ثم فك التوصيل السابق.</li>
+          <li>اجمع بدايات المقاومات في نقطة <strong>(س)</strong>، ونهاياتها في نقطة <strong>(ص)</strong>.</li>
+          <li>صل موجب المصدر بالمفتاح <span class="math-ltr">S</span>، ثم المفتاح بالنقطة <strong>(س)</strong>.</li>
+          <li>صل النقطة <strong>(ص)</strong> بموجب الأميتر، وسالب الأميتر بسالب المصدر.</li>
+          <li>صل موجب الفولتميتر بالنقطة <strong>(س)</strong>، وسالبه بالنقطة <strong>(ص)</strong>.</li>
+          <li>أغلق المفتاح مدة قصيرة، وسجل <span class="math-ltr">V</span> و <span class="math-ltr">I</span>، ثم افتحه.</li>
+          <li>احسب <span class="math-ltr">R = V / I</span> وقارنها مع <span class="math-ltr">1/R = 1/R₁ + 1/R₂ + 1/R₃</span>.</li>
+        </ol>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Interactive Workbench -->
+  <section class="workbench" id="workbench">
+    <div class="wb-header">
+      <div class="wb-prompt" id="wb-prompt">🔌 الجزء 1 (التوالي): اسحب الأسلاك بين الأطراف المضيئة لتوصيل الدارة</div>
+      <div class="wb-feedback" id="wb-feedback">المفتاح S مفتوح والمصدر على جهد منخفض (3.60 V)</div>
+    </div>
+    <div class="wb-stage" id="wb-stage"></div>
+  </section>
+
+  <!-- Modal 1: Circuit Schematic Diagrams (أ) و (ب) -->
+  <div class="modal-backdrop" id="modal-schematic">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📐 مخططا الدارة الكهربائية (أ: التوالي | ب: التوازي)</h3>
+        <button class="close-btn" data-close="modal-schematic">×</button>
+      </div>
+      <div class="modal-content">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:12px;">
+          <!-- Schematic (أ) Series -->
+          <div class="summary-box" style="text-align:center;">
+            <strong style="color:var(--accent-blue); display:block; margin-bottom:6px;">الشكل (أ): التوصيل على التوالي</strong>
+            <svg viewBox="0 0 320 220" style="width:100%; max-width:290px; background:#f8fafc; border-radius:10px; padding:6px;">
+              <rect x="85" y="15" width="85" height="36" fill="#e2e8f0" stroke="#0f172a" stroke-width="2"/>
+              <text x="127" y="37" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a">DC</text>
+              <text x="142" y="47" font-size="11" font-weight="bold" fill="#0f172a">-</text>
+              <text x="160" y="47" font-size="11" font-weight="bold" fill="#0f172a">+</text>
+              <circle cx="144" cy="48" r="3" fill="#0f172a"/>
+              <circle cx="162" cy="48" r="3" fill="#0f172a"/>
+              <polyline points="162,48 162,70 185,70" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <line x1="185" y1="70" x2="212" y2="55" stroke="#0f172a" stroke-width="2.2"/>
+              <text x="200" y="52" font-size="12" font-weight="bold" fill="#0f172a">S</text>
+              <polyline points="215,70 280,70 280,130 255,130" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <polyline points="65,130 80,130 85,122 93,138 101,122 109,138 117,122 123,130 140,130" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <text x="102" y="114" font-size="12" font-weight="bold" text-anchor="middle" fill="#0f172a">R₃ (20Ω)</text>
+              <polyline points="140,130 145,122 153,138 161,122 169,138 177,122 183,130 200,130" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <text x="162" y="114" font-size="12" font-weight="bold" text-anchor="middle" fill="#0f172a">R₂ (10Ω)</text>
+              <polyline points="200,130 205,122 213,138 221,122 229,138 237,122 243,130 255,130" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <text x="222" y="114" font-size="12" font-weight="bold" text-anchor="middle" fill="#0f172a">R₁ (6Ω)</text>
+              <polyline points="144,48 144,70 42,70 42,130 65,130" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <circle cx="42" cy="96" r="16" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+              <text x="42" y="101" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a">A</text>
+              <polyline points="65,130 65,185 255,185 255,130" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <circle cx="65" cy="130" r="3.5" fill="#0f172a"/>
+              <circle cx="255" cy="130" r="3.5" fill="#0f172a"/>
+              <circle cx="160" cy="185" r="16" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+              <text x="160" y="190" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a">V</text>
+            </svg>
+          </div>
+
+          <!-- Schematic (ب) Parallel -->
+          <div class="summary-box" style="text-align:center;">
+            <strong style="color:var(--accent-emerald); display:block; margin-bottom:6px;">الشكل (ب): التوصيل على التوازي</strong>
+            <svg viewBox="0 0 320 220" style="width:100%; max-width:290px; background:#f8fafc; border-radius:10px; padding:6px;">
+              <rect x="85" y="12" width="85" height="34" fill="#e2e8f0" stroke="#0f172a" stroke-width="2"/>
+              <text x="127" y="33" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a">DC</text>
+              <circle cx="144" cy="43" r="3" fill="#0f172a"/>
+              <circle cx="162" cy="43" r="3" fill="#0f172a"/>
+              <polyline points="162,43 162,62 185,62" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <line x1="185" y1="62" x2="212" y2="48" stroke="#0f172a" stroke-width="2.2"/>
+              <text x="200" y="45" font-size="12" font-weight="bold" fill="#0f172a">S</text>
+              <polyline points="215,62 280,62 280,120 235,120" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <line x1="235" y1="88" x2="235" y2="185" stroke="#0f172a" stroke-width="2"/>
+              <line x1="85" y1="88" x2="85" y2="185" stroke="#0f172a" stroke-width="2"/>
+              <circle cx="235" cy="120" r="4" fill="#0284c7"/>
+              <text x="250" y="114" font-size="11" font-weight="bold" fill="#0284c7">(س)</text>
+              <circle cx="85" cy="120" r="4" fill="#059669"/>
+              <text x="70" y="114" font-size="11" font-weight="bold" fill="#059669">(ص)</text>
+              <polyline points="85,88 135,88 140,81 148,95 156,81 164,95 172,81 178,88 235,88" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <text x="160" y="77" font-size="11" font-weight="bold" text-anchor="middle" fill="#0f172a">R₁ (6Ω)</text>
+              <polyline points="85,120 135,120 140,113 148,127 156,113 164,127 172,113 178,120 235,120" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <text x="160" y="109" font-size="11" font-weight="bold" text-anchor="middle" fill="#0f172a">R₂ (10Ω)</text>
+              <polyline points="85,152 135,152 140,145 148,159 156,145 164,159 172,145 178,152 235,152" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <text x="160" y="141" font-size="11" font-weight="bold" text-anchor="middle" fill="#0f172a">R₃ (20Ω)</text>
+              <polyline points="144,43 144,62 42,62 42,120 85,120" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <circle cx="42" cy="90" r="15" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+              <text x="42" y="95" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a">A</text>
+              <line x1="85" y1="185" x2="235" y2="185" stroke="#0f172a" stroke-width="2"/>
+              <circle cx="160" cy="185" r="15" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+              <text x="160" y="190" font-size="13" font-weight="bold" text-anchor="middle" fill="#0f172a">V</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: DC Power Supply Voltage Adjuster -->
+  <div class="modal-backdrop" id="modal-voltage">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <h3>🎛️ ضبط جهد مصدر الطاقة المستمر (DC)</h3>
+        <button class="close-btn" data-close="modal-voltage">×</button>
+      </div>
+      <div class="modal-content">
+        <div class="summary-box" style="display:flex; flex-direction:column; gap:10px;">
+          <p>توصي خطوات التجربة بضبط المصدر على <strong>جهد منخفض</strong> (الافتراضي <span class="math-ltr">3.60 V</span> يعطي قراءات دقيقة جدًا: <span class="math-ltr">0.10 A</span> توالي و <span class="math-ltr">1.14 A</span> توازي). يمكنك تجربة قيم أخرى بين <span class="math-ltr">1.2 V</span> و <span class="math-ltr">12.0 V</span>:</p>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <input type="range" id="psu-slider" min="1.2" max="12.0" step="0.6" value="3.6" style="flex:1; accent-color:#0ea5e9;" />
+            <span class="math-ltr" id="psu-slider-val" style="font-size:1.05rem; color:var(--accent-blue); min-width:65px;">3.60 V</span>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button class="action-cta secondary" id="btn-psu-default">إعادة للجهد المنخفض (3.60 V)</button>
+            <button class="action-cta" data-close="modal-voltage">تم</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Comparison Summary & Scientific Conclusion Popup (with X exit button) -->
+  <div class="modal-backdrop" id="modal-summary">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-head">
+        <h3>📊 ملخص النتائج ومقارنة توصيل المقاومات (توالي / توازي)</h3>
+        <button class="close-btn" data-close="modal-summary" title="إغلاق">×</button>
+      </div>
+      <div class="modal-content" id="modal-summary-body"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    /* =========================================================
+       1. Web Audio Synthesizer (Switch Clicks, Wire Snap, Chimes)
+    ========================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }
+
+      function playTone(freq, type = 'sine', duration = 0.14, gainVal = 0.1) {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      }
+
+      return {
+        click: () => playTone(540, 'triangle', 0.09, 0.1),
+        wireConnect: () => {
+          playTone(440, 'sine', 0.08, 0.1);
+          setTimeout(() => playTone(660, 'sine', 0.12, 0.11), 55);
+        },
+        switchSnap: (closed) => {
+          playTone(closed ? 320 : 240, 'square', 0.07, 0.12);
+          setTimeout(() => playTone(closed ? 780 : 420, 'triangle', 0.1, 0.1), 40);
+        },
+        success: () => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            setTimeout(() => playTone(f, 'triangle', 0.24, 0.12), i * 95);
+          });
+        },
+        toggleMute: () => {
+          muted = !muted;
+          return muted;
+        }
+      };
+    })();
+
+    /* =========================================================
+       2. Three.js 3D Physics Lab (Authentic Lab Instruments)
+    ========================================================= */
+    const Lab3D = (() => {
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x080e1a);
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.88);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+      keyLight.position.set(5, 13, 8);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.PointLight(0x38bdf8, 0.8, 25);
+      rimLight.position.set(-4, 5, -3);
+      scene.add(rimLight);
+
+      // Lab Bench Surface
+      const bench = new THREE.Mesh(
+        new THREE.BoxGeometry(24, 0.5, 16),
+        new THREE.MeshStandardMaterial({ color: 0x131e33, roughness: 0.55, metalness: 0.15 })
+      );
+      bench.position.set(0, -0.25, 0);
+      bench.receiveShadow = true;
+      scene.add(bench);
+
+      const gridHelper = new THREE.GridHelper(16, 16, 0x1e3a5f, 0x172640);
+      gridHelper.position.y = 0.01;
+      scene.add(gridHelper);
+
+      // Helper: Dynamic Canvas Texture for Meter LCD & Front Panels
+      function createLCDTexture(headerText, badgeText, badgeBg, subText, initialReading) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 384;
+        const ctx = canvas.getContext('2d');
+        const tex = new THREE.CanvasTexture(canvas);
+
+        function redraw(readingStr) {
+          const isVolt = badgeText === 'V';
+          ctx.fillStyle = isVolt ? '#e5dec3' : '#1e293b';
+          ctx.fillRect(0, 0, 512, 384);
+
+          // Top Banner
+          ctx.fillStyle = isVolt ? '#0284c7' : '#0f172a';
+          ctx.fillRect(24, 18, 464, 46);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 24px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText(headerText, 256, 49);
+
+          // LCD Frame
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(68, 82, 376, 128);
+          ctx.fillStyle = isVolt ? '#9caea2' : '#94a3b8';
+          ctx.fillRect(84, 96, 344, 100);
+
+          // Digital Number
+          ctx.fillStyle = '#090d16';
+          ctx.font = 'bold 76px "Courier New", monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(readingStr, 408, 172);
+
+          // Unit Badge (V or A)
+          ctx.fillStyle = badgeBg;
+          ctx.fillRect(220, 226, 72, 66);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 48px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText(badgeText, 256, 276);
+
+          // Bottom Spec Text
+          ctx.fillStyle = isVolt ? '#1e293b' : '#cbd5e1';
+          ctx.font = 'bold 22px Arial';
+          ctx.fillText(subText, 256, 326);
+
+          tex.needsUpdate = true;
+        }
+
+        redraw(initialReading);
+        return { tex, redraw };
+      }
+
+      // Helper: Binding Post Terminal (Red + or Black -)
+      const terminalsMap = {};
+      function createBindingPost(id, parentGroup, localPos, colorHex, label) {
+        const postGroup = new THREE.Group();
+        postGroup.position.copy(localPos);
+        parentGroup.add(postGroup);
+
+        const baseCollar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.13, 0.08, 18),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
+        );
+        postGroup.add(baseCollar);
+
+        const knob = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.09, 0.16, 18),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.2 })
+        );
+        knob.position.y = 0.1;
+        postGroup.add(knob);
+
+        const brassTip = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.04, 0.06, 12),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 })
+        );
+        brassTip.position.y = 0.2;
+        postGroup.add(brassTip);
+
+        terminalsMap[id] = { id, mesh: brassTip, knob, label };
+        return postGroup;
+      }
+
+      /* ---------------------------------------------------------
+         A. DC Power Supply (Frederiksen Style - Back Left)
+      --------------------------------------------------------- */
+      function createPSUFaceTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 280;
+        const ctx = canvas.getContext('2d');
+
+        // Metallic Gray Panel
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, 0, 512, 280);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(10, 10, 492, 260);
+
+        // Top Title
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 17px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('Power Supply 1 - 12 V AC/DC', 240, 34);
+
+        // Dial Scale Numbers (1 to 12) around Center Wheel (256, 125)
+        const cx = 256;
+        const cy = 126;
+        const rTicks = 66;
+        ctx.font = 'bold 14px Arial';
+        for (let val = 1; val <= 12; val++) {
+          const frac = (val - 1) / 11;
+          // Arc from bottom-left (135 deg) clockwise to bottom-right (405 deg)
+          const ang = (135 + frac * 270) * (Math.PI / 180);
+          const tx = cx + Math.cos(ang) * rTicks;
+          const ty = cy + Math.sin(ang) * rTicks + 5;
+          ctx.fillStyle = val === 4 ? '#0284c7' : '#1e293b';
+          ctx.fillText(String(val), tx, ty);
+
+          // Tick dot
+          const dx = cx + Math.cos(ang) * 50;
+          const dy = cy + Math.sin(ang) * 50;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText('Voltage Adjust', cx, 206);
+
+        // DC Label above bottom-left terminals
+        ctx.font = 'bold 22px Arial';
+        ctx.fillText('DC', 108, 212);
+        ctx.font = 'bold 18px Arial';
+        ctx.fillText('-      +', 108, 234);
+
+        // On/Off Label on Right
+        ctx.font = 'bold 13px Arial';
+        ctx.fillText('On/Off', 435, 178);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const psuGroup = new THREE.Group();
+      psuGroup.position.set(-2.45, 0, -2.35);
+      scene.add(psuGroup);
+
+      const psuBody = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 1.15, 1.35),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.35 })
+      );
+      psuBody.position.y = 0.58;
+      psuBody.castShadow = true;
+      psuGroup.add(psuBody);
+
+      const psuFace = new THREE.Mesh(
+        new THREE.BoxGeometry(1.96, 1.0, 0.04),
+        new THREE.MeshStandardMaterial({ map: createPSUFaceTexture(), roughness: 0.45 })
+      );
+      psuFace.position.set(0, 0.58, 0.68);
+      psuGroup.add(psuFace);
+
+      // Interactive Rotary Voltage Wheel (Cجل مصدر الطاقة)
+      const psuKnobPivot = new THREE.Group();
+      psuKnobPivot.position.set(0, 0.63, 0.76);
+      psuGroup.add(psuKnobPivot);
+
+      const psuKnob = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.24, 0.18, 28),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.25 })
+      );
+      psuKnob.rotation.x = Math.PI / 2;
+      psuKnob.castShadow = true;
+      psuKnobPivot.add(psuKnob);
+
+      // White/Cyan Pointer Line on the Wheel so Rotation is Clearly Visible
+      const knobPointer = new THREE.Mesh(
+        new THREE.BoxGeometry(0.032, 0.17, 0.03),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 })
+      );
+      knobPointer.position.set(0, 0.08, 0.095);
+      psuKnobPivot.add(knobPointer);
+
+      // Generous invisible hit-target around the wheel for easy mouse/touch rotation
+      const psuKnobHit = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.42, 0.34, 18),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      psuKnobHit.rotation.x = Math.PI / 2;
+      psuKnobPivot.add(psuKnobHit);
+
+      function setKnobAngleFromVoltage(volts) {
+        const norm = Math.max(0, Math.min(1, (volts - 1.2) / (12.0 - 1.2)));
+        // Rotate clockwise from +135 deg to -135 deg
+        psuKnobPivot.rotation.z = (135 - norm * 270) * (Math.PI / 180);
+      }
+      setKnobAngleFromVoltage(3.60);
+
+      // Red Rocker Power Switch
+      const psuRocker = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.28, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.4 })
+      );
+      psuRocker.position.set(0.68, 0.72, 0.71);
+      psuGroup.add(psuRocker);
+
+      // DC (-) and (+) Terminals
+      createBindingPost('PSU_NEG', psuGroup, new THREE.Vector3(-0.65, 0.14, 0.78), 0x0f172a, 'سالب المصدر (-)');
+      createBindingPost('PSU_POS', psuGroup, new THREE.Vector3(-0.22, 0.14, 0.78), 0xef4444, 'موجب المصدر (+)');
+
+      /* ---------------------------------------------------------
+         B. Knife Switch S (Back Right - Clickable in 3D)
+      --------------------------------------------------------- */
+      const switchGroup = new THREE.Group();
+      switchGroup.position.set(2.35, 0, -2.35);
+      scene.add(switchGroup);
+
+      const switchBase = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.22, 0.95),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 })
+      );
+      switchBase.position.y = 0.11;
+      switchBase.castShadow = true;
+      switchGroup.add(switchBase);
+
+      createBindingPost('SW_IN', switchGroup, new THREE.Vector3(-0.48, 0.22, 0), 0xef4444, 'طرف المفتاح S(1)');
+      createBindingPost('SW_OUT', switchGroup, new THREE.Vector3(0.48, 0.22, 0), 0xef4444, 'طرف المفتاح S(2)');
+
+      // Brass Contact Jaw
+      const jawMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.24, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.85, roughness: 0.2 })
+      );
+      jawMesh.position.set(0.48, 0.34, 0);
+      switchGroup.add(jawMesh);
+
+      // Pivoting Knife Blade
+      const bladePivot = new THREE.Group();
+      bladePivot.position.set(-0.48, 0.36, 0);
+      switchGroup.add(bladePivot);
+
+      const bladeBar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.98, 0.07, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.88, roughness: 0.18 })
+      );
+      bladeBar.position.x = 0.49;
+      bladePivot.add(bladeBar);
+
+      const bladeHandle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.075, 0.34, 16),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      bladeHandle.rotation.z = Math.PI / 2;
+      bladeHandle.position.x = 1.06;
+      bladePivot.add(bladeHandle);
+
+      // Invisible generous hit-box for easy 3D clicking/tapping on the knife switch
+      const switchHitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.75, 1.0, 1.25),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      switchHitBox.position.y = 0.45;
+      switchGroup.add(switchHitBox);
+
+      bladePivot.rotation.z = 0.56; // Open initially
+
+      /* ---------------------------------------------------------
+         C. Resistor Breadboard & 3 Color-Banded Resistors (Center)
+      --------------------------------------------------------- */
+      const boardGroup = new THREE.Group();
+      boardGroup.position.set(0, 0, -0.25);
+      scene.add(boardGroup);
+
+      const boardBase = new THREE.Mesh(
+        new THREE.BoxGeometry(5.5, 0.18, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.2 })
+      );
+      boardBase.position.y = 0.09;
+      boardBase.receiveShadow = true;
+      boardGroup.add(boardBase);
+
+      function createAxialResistor(xPos, zPos, bandColors) {
+        const rGroup = new THREE.Group();
+        rGroup.position.set(xPos, 0.34, zPos);
+        boardGroup.add(rGroup);
+
+        // Axial Lead Wire
+        const lead = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.022, 1.15, 10),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 })
+        );
+        lead.rotation.z = Math.PI / 2;
+        rGroup.add(lead);
+
+        // Ceramic Body
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.14, 0.64, 22),
+          new THREE.MeshStandardMaterial({ color: 0xd6b87c, roughness: 0.42 })
+        );
+        body.rotation.z = Math.PI / 2;
+        body.castShadow = true;
+        rGroup.add(body);
+
+        // 4 Color Code Bands
+        [-0.19, -0.07, 0.05, 0.2].forEach((offset, idx) => {
+          const band = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.144, 0.144, 0.05, 22),
+            new THREE.MeshStandardMaterial({ color: bandColors[idx], roughness: 0.3 })
+          );
+          band.rotation.z = Math.PI / 2;
+          band.position.x = offset;
+          rGroup.add(band);
+        });
+
+        return rGroup;
+      }
+
+      // R1 = 6 Ω (Blue-Black-Gold), R2 = 10 Ω (Brown-Black-Black), R3 = 20 Ω (Red-Black-Black)
+      const resR1 = createAxialResistor(1.85, 0, [0x2563eb, 0x111827, 0xeab308, 0xfacc15]);
+      const resR2 = createAxialResistor(0.0, 0, [0x78350f, 0x111827, 0x111827, 0xfacc15]);
+      const resR3 = createAxialResistor(-1.85, 0, [0xdc2626, 0x111827, 0x111827, 0xfacc15]);
+
+      // Well-spaced Series Terminals (No overlap between adjacent resistor ends)
+      createBindingPost('R1_A', boardGroup, new THREE.Vector3(2.42, 0.18, 0), 0x38bdf8, 'بداية R₁');
+      createBindingPost('R1_B', boardGroup, new THREE.Vector3(1.28, 0.18, 0), 0x94a3b8, 'نهاية R₁');
+      createBindingPost('R2_A', boardGroup, new THREE.Vector3(0.56, 0.18, 0), 0x94a3b8, 'بداية R₂');
+      createBindingPost('R2_B', boardGroup, new THREE.Vector3(-0.56, 0.18, 0), 0x94a3b8, 'نهاية R₂');
+      createBindingPost('R3_A', boardGroup, new THREE.Vector3(-1.28, 0.18, 0), 0x94a3b8, 'بداية R₃');
+      createBindingPost('R3_B', boardGroup, new THREE.Vector3(-2.42, 0.18, 0), 0x10b981, 'نهاية R₃');
+
+      // Parallel Busbars & Junction Nodes (س) and (ص)
+      const parallelRails = new THREE.Group();
+      parallelRails.visible = false;
+      boardGroup.add(parallelRails);
+
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.85, roughness: 0.2 });
+      const railX = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 1.5), railMat);
+      railX.position.set(1.25, 0.22, 0);
+      parallelRails.add(railX);
+
+      const railY = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 1.5), railMat);
+      railY.position.set(-1.25, 0.22, 0);
+      parallelRails.add(railY);
+
+      createBindingPost('NODE_X', parallelRails, new THREE.Vector3(1.25, 0.18, 0), 0x38bdf8, 'النقطة (س)');
+      createBindingPost('NODE_Y', parallelRails, new THREE.Vector3(-1.25, 0.18, 0), 0x10b981, 'النقطة (ص)');
+
+      function setBoardMode(mode) {
+        const isSeries = mode === 'series';
+        if (isSeries) {
+          resR1.position.set(1.85, 0.34, 0);
+          resR2.position.set(0.0, 0.34, 0);
+          resR3.position.set(-1.85, 0.34, 0);
+        } else {
+          resR1.position.set(0, 0.34, -0.62);
+          resR2.position.set(0, 0.34, 0.0);
+          resR3.position.set(0, 0.34, 0.62);
+        }
+        ['R1_A', 'R1_B', 'R2_A', 'R2_B', 'R3_A', 'R3_B'].forEach((id) => {
+          if (terminalsMap[id]) terminalsMap[id].mesh.parent.visible = isSeries;
+        });
+        parallelRails.visible = !isSeries;
+        document.getElementById('lbl-node-x').style.display = isSeries ? 'none' : 'block';
+        document.getElementById('lbl-node-y').style.display = isSeries ? 'none' : 'block';
+      }
+
+      /* ---------------------------------------------------------
+         D & E. Sloped Digital Bench Meters (Unified Body + LCD)
+      --------------------------------------------------------- */
+      function createSlopedBenchMeter(xPos, zPos, rotY, bodyHex, lcdObj, negId, negLabel, posId, posLabel) {
+        const meterGroup = new THREE.Group();
+        meterGroup.position.set(xPos, 0, zPos);
+        meterGroup.rotation.y = rotY;
+        meterGroup.scale.setScalar(0.88);
+        scene.add(meterGroup);
+
+        // Side profile in (Z, Y) coordinates: lower front terminal deck + sloped upper LCD housing
+        const sideProfile = new THREE.Shape();
+        sideProfile.moveTo(-0.72, 0);
+        sideProfile.lineTo(0.72, 0);
+        sideProfile.lineTo(0.72, 0.36);
+        sideProfile.lineTo(0.32, 0.36);
+        sideProfile.lineTo(-0.18, 1.18);
+        sideProfile.lineTo(-0.72, 1.18);
+        sideProfile.closePath();
+
+        const meterWidth = 1.48;
+        const extrudeGeo = new THREE.ExtrudeGeometry(sideProfile, {
+          depth: meterWidth,
+          bevelEnabled: true,
+          bevelThickness: 0.02,
+          bevelSize: 0.02,
+          bevelSegments: 2
+        });
+        // Center along extrusion axis Z, then rotate -90 deg around Y so shape X -> +Z and shape Y -> +Y
+        extrudeGeo.translate(0, 0, -meterWidth / 2);
+        extrudeGeo.rotateY(-Math.PI / 2);
+
+        const housingMesh = new THREE.Mesh(
+          extrudeGeo,
+          new THREE.MeshStandardMaterial({
+            color: bodyHex,
+            roughness: 0.42,
+            metalness: 0.25
+          })
+        );
+        housingMesh.castShadow = true;
+        housingMesh.receiveShadow = true;
+        meterGroup.add(housingMesh);
+
+        // Sloped Front Faceplate integrated flush onto the housing's sloped front surface
+        const dz = -0.50;
+        const dy = 0.82;
+        const slopeLen = Math.hypot(dz, dy);
+        const nz = dy / slopeLen;
+        const ny = -dz / slopeLen;
+        const surfaceOffset = 0.028;
+
+        const facePlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.36, slopeLen * 0.92),
+          new THREE.MeshStandardMaterial({
+            map: lcdObj.tex,
+            emissive: 0xffffff,
+            emissiveMap: lcdObj.tex,
+            emissiveIntensity: 0.22,
+            roughness: 0.32
+          })
+        );
+        facePlane.position.set(0, 0.77 + ny * surfaceOffset, 0.07 + nz * surfaceOffset);
+        facePlane.rotation.x = -Math.atan2(ny, nz);
+        meterGroup.add(facePlane);
+
+        // Binding Posts on the lower front terminal deck
+        createBindingPost(negId, meterGroup, new THREE.Vector3(-0.34, 0.36, 0.52), 0x0f172a, negLabel);
+        createBindingPost(posId, meterGroup, new THREE.Vector3(0.34, 0.36, 0.52), 0xef4444, posLabel);
+
+        return meterGroup;
+      }
+
+      const ammeterLCD = createLCDTexture('AMMETER', 'A', '#10b981', '0 - 10.00A DC', '0.00');
+      createSlopedBenchMeter(-3.65, 1.55, 0.22, 0x1e293b, ammeterLCD, 'AMM_NEG', 'سالب الأميتر (-)', 'AMM_POS', 'موجب الأميتر (+)');
+
+      const voltmeterLCD = createLCDTexture('DIGITAL DESK STAND METER', 'V', '#0284c7', '0 - 19.99V DC', '0.00');
+      createSlopedBenchMeter(3.65, 1.55, -0.22, 0x1e293b, voltmeterLCD, 'VOLT_NEG', 'سالب الفولتميتر (-)', 'VOLT_POS', 'موجب الفولتميتر (+)');
+
+      /* ---------------------------------------------------------
+         3D Wire Builder & Animated Current Flow Particles
+      --------------------------------------------------------- */
+      const wiresGroup = new THREE.Group();
+      scene.add(wiresGroup);
+
+      const flowParticlesGroup = new THREE.Group();
+      scene.add(flowParticlesGroup);
+
+      const activeWires = [];
+
+      function getTerminalWorldPos(id) {
+        const t = terminalsMap[id];
+        if (!t) return new THREE.Vector3();
+        const pos = new THREE.Vector3();
+        t.mesh.getWorldPosition(pos);
+        return pos;
+      }
+
+      function addWireBetween(fromId, toId, colorHex = 0x38bdf8) {
+        const p1 = getTerminalWorldPos(fromId);
+        const p2 = getTerminalWorldPos(toId);
+        const dist = p1.distanceTo(p2);
+        const mid = p1.clone().add(p2).multiplyScalar(0.5);
+        mid.y += Math.min(0.65, 0.16 + dist * 0.1);
+
+        const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+        const tubeGeo = new THREE.TubeGeometry(curve, 28, 0.032, 10, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.35,
+          metalness: 0.15
+        });
+        const wireMesh = new THREE.Mesh(tubeGeo, tubeMat);
+        wireMesh.castShadow = true;
+        wiresGroup.add(wireMesh);
+
+        const particle = new THREE.Mesh(
+          new THREE.SphereGeometry(0.055, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        particle.visible = false;
+        flowParticlesGroup.add(particle);
+
+        activeWires.push({ fromId, toId, curve, wireMesh, particle, phase: Math.random() });
+      }
+
+      function clearAllWires() {
+        while (wiresGroup.children.length > 0) {
+          wiresGroup.remove(wiresGroup.children[0]);
+        }
+        while (flowParticlesGroup.children.length > 0) {
+          flowParticlesGroup.remove(flowParticlesGroup.children[0]);
+        }
+        activeWires.length = 0;
+      }
+
+      let currentFlowActive = false;
+      function setCurrentFlow(isFlowing) {
+        currentFlowActive = isFlowing;
+        activeWires.forEach((w) => {
+          w.particle.visible = isFlowing;
+        });
+      }
+
+      /* ---------------------------------------------------------
+         Camera Orbit & Responsive Framing + 3D Switch & Knob Raycasting
+      --------------------------------------------------------- */
+      const camControl = {
+        angleY: 0,
+        pitch: 0.82,
+        baseDist: 10.6,
+        isTopView: false,
+        dragging: false,
+        rotatingKnob: false,
+        startX: 0,
+        startY: 0,
+        movedDist: 0
+      };
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let onSwitchClickedCallback = null;
+      let onKnobVoltageChangeCallback = null;
+
+      function setOnSwitchClick(cb) {
+        onSwitchClickedCallback = cb;
+      }
+
+      function setOnKnobVoltageChange(cb) {
+        onKnobVoltageChangeCallback = cb;
+      }
+
+      function updateVoltageFromWheelPointer(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const knobWorld = new THREE.Vector3();
+        psuKnobPivot.getWorldPosition(knobWorld);
+        const projected = knobWorld.project(camera);
+        const cx = (projected.x * 0.5 + 0.5) * rect.width + rect.left;
+        const cy = (-projected.y * 0.5 + 0.5) * rect.height + rect.top;
+
+        // Compute clockwise angle from bottom-left (135 deg) around wheel center
+        const deg = Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+        let rel = deg - 135;
+        if (rel < 0) rel += 360;
+        const clampedDeg = Math.max(0, Math.min(270, rel));
+        const rawVolts = 1.2 + (clampedDeg / 270) * (12.0 - 1.2);
+        const steppedVolts = Math.round(rawVolts / 0.6) * 0.6;
+        const finalVolts = Number(Math.max(1.2, Math.min(12.0, steppedVolts)).toFixed(2));
+
+        setKnobAngleFromVoltage(finalVolts);
+        if (onKnobVoltageChangeCallback) {
+          onKnobVoltageChangeCallback(finalVolts);
+        }
+      }
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        // Check if pointer grabbed the DC Power Supply Rotary Wheel first
+        const knobHits = raycaster.intersectObjects([psuKnobHit, psuKnob, knobPointer], true);
+        if (knobHits.length > 0) {
+          camControl.rotatingKnob = true;
+          camControl.dragging = false;
+          updateVoltageFromWheelPointer(e.clientX, e.clientY);
+          return;
+        }
+
+        camControl.dragging = true;
+        camControl.rotatingKnob = false;
+        camControl.startX = e.clientX;
+        camControl.startY = e.clientY;
+        camControl.movedDist = 0;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (camControl.rotatingKnob) {
+          updateVoltageFromWheelPointer(e.clientX, e.clientY);
+          return;
+        }
+        if (!camControl.dragging) return;
+        const dx = e.clientX - camControl.startX;
+        const dy = e.clientY - camControl.startY;
+        camControl.movedDist += Math.hypot(dx, dy);
+        camControl.startX = e.clientX;
+        camControl.startY = e.clientY;
+
+        if (!camControl.isTopView) {
+          camControl.angleY = Math.max(-0.65, Math.min(0.65, camControl.angleY - dx * 0.0045));
+          camControl.pitch = Math.max(0.45, Math.min(1.22, camControl.pitch + dy * 0.0045));
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (camControl.rotatingKnob) {
+          camControl.rotatingKnob = false;
+          return;
+        }
+        if (camControl.dragging && camControl.movedDist < 7) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects([switchHitBox, bladeBar, bladeHandle, switchBase], true);
+          if (hits.length > 0 && onSwitchClickedCallback) {
+            onSwitchClickedCallback();
+          }
+        }
+        camControl.dragging = false;
+      });
+
+      /* ---------------------------------------------------------
+         Floating HTML Labels & Terminal Pin Projection
+      --------------------------------------------------------- */
+      const topBarEl = document.getElementById('top-bar');
+      const workbenchEl = document.getElementById('workbench');
+      const pinElements = {};
+
+      function projectWorldToScreen(worldVec, el, clampSafe = true) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const v = worldVec.clone().project(camera);
+        let x = (v.x * 0.5 + 0.5) * vw;
+        let y = (-v.y * 0.5 + 0.5) * vh;
+
+        if (clampSafe) {
+          const topRect = topBarEl.getBoundingClientRect();
+          const wbRect = workbenchEl.getBoundingClientRect();
+          const halfW = (el.offsetWidth || 64) / 2 + 4;
+          x = Math.max(halfW, Math.min(vw - halfW, x));
+          y = Math.max(topRect.bottom + 16, Math.min(wbRect.top - 16, y));
+        }
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        return { x, y };
+      }
+
+      function syncAllFloatingElements() {
+        const isMobile = window.innerWidth <= 768;
+
+        // Place device badges cleanly above each instrument so the 3D bodies & screens stay unobstructed
+        projectWorldToScreen(new THREE.Vector3(-2.45, isMobile ? 1.72 : 1.56, -2.55), document.getElementById('lbl-psu'));
+        projectWorldToScreen(new THREE.Vector3(2.35, isMobile ? 1.25 : 1.12, -2.55), document.getElementById('lbl-switch'));
+        projectWorldToScreen(new THREE.Vector3(-3.65, isMobile ? 1.62 : 1.45, 1.35), document.getElementById('lbl-ammeter'));
+        projectWorldToScreen(new THREE.Vector3(3.65, isMobile ? 1.62 : 1.45, 1.35), document.getElementById('lbl-voltmeter'));
+
+        // Resistor value tags positioned above the resistors so color bands are fully visible
+        const r1W = new THREE.Vector3(); resR1.getWorldPosition(r1W); r1W.y += isMobile ? 0.62 : 0.48; r1W.z -= 0.14;
+        const r2W = new THREE.Vector3(); resR2.getWorldPosition(r2W); r2W.y += isMobile ? 0.62 : 0.48; r2W.z -= 0.14;
+        const r3W = new THREE.Vector3(); resR3.getWorldPosition(r3W); r3W.y += isMobile ? 0.62 : 0.48; r3W.z -= 0.14;
+        projectWorldToScreen(r1W, document.getElementById('lbl-r1'));
+        projectWorldToScreen(r2W, document.getElementById('lbl-r2'));
+        projectWorldToScreen(r3W, document.getElementById('lbl-r3'));
+
+        if (parallelRails.visible) {
+          projectWorldToScreen(new THREE.Vector3(1.25, 0.82, -0.35), document.getElementById('lbl-node-x'));
+          projectWorldToScreen(new THREE.Vector3(-1.25, 0.82, -0.35), document.getElementById('lbl-node-y'));
+        }
+
+        // Staggered screen-space offsets for terminal pins on mobile so adjacent start/end pins never overlap
+        const mobilePinOffsets = {
+          PSU_NEG: { dx: -16, dy: 10 },
+          PSU_POS: { dx: 16, dy: -6 },
+          SW_IN:   { dx: -14, dy: -8 },
+          SW_OUT:  { dx: 14, dy: 8 },
+          R1_A:    { dx: 10, dy: 12 },
+          R1_B:    { dx: 8, dy: 24 },
+          R2_A:    { dx: -8, dy: 10 },
+          R2_B:    { dx: 8, dy: 24 },
+          R3_A:    { dx: -8, dy: 10 },
+          R3_B:    { dx: -10, dy: 22 },
+          AMM_NEG: { dx: -14, dy: 8 },
+          AMM_POS: { dx: 14, dy: 20 },
+          VOLT_NEG:{ dx: -14, dy: 20 },
+          VOLT_POS:{ dx: 14, dy: 8 },
+          NODE_X:  { dx: 10, dy: 14 },
+          NODE_Y:  { dx: -10, dy: 14 }
+        };
+
+        Object.keys(pinElements).forEach((id) => {
+          const pinEl = pinElements[id];
+          const term = terminalsMap[id];
+          if (!term || !term.mesh.parent.visible || !term.mesh.parent.parent.visible) {
+            pinEl.style.display = 'none';
+            return;
+          }
+          pinEl.style.display = 'block';
+          pinEl.textContent = isMobile ? term.shortLabel : term.label;
+
+          const wPos = getTerminalWorldPos(id);
+          wPos.y += 0.08;
+          const screenPt = projectWorldToScreen(wPos, pinEl, true);
+          if (isMobile && mobilePinOffsets[id]) {
+            const off = mobilePinOffsets[id];
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const topRect = topBarEl.getBoundingClientRect();
+            const wbRect = workbenchEl.getBoundingClientRect();
+            const halfW = (pinEl.offsetWidth || 34) / 2 + 3;
+            const nx = Math.max(halfW, Math.min(vw - halfW, screenPt.x + off.dx));
+            const ny = Math.max(topRect.bottom + 14, Math.min(wbRect.top - 14, screenPt.y + off.dy));
+            pinEl.style.left = `${nx}px`;
+            pinEl.style.top = `${ny}px`;
+          }
+        });
+      }
+
+      // Animation Loop
+      let targetBladeAngle = 0.56;
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = clock.getDelta();
+
+        bladePivot.rotation.z = THREE.MathUtils.lerp(bladePivot.rotation.z, targetBladeAngle, 0.16);
+
+        if (currentFlowActive) {
+          activeWires.forEach((w) => {
+            w.phase = (w.phase + dt * 0.65) % 1;
+            const pt = w.curve.getPoint(w.phase);
+            w.particle.position.copy(pt);
+          });
+        }
+
+        const effectivePitch = camControl.isTopView ? 1.42 : camControl.pitch;
+        const effectiveAngle = camControl.isTopView ? 0 : camControl.angleY;
+        const dist = camControl.baseDist;
+
+        const camY = Math.sin(effectivePitch) * dist;
+        const horizR = Math.cos(effectivePitch) * dist;
+        const camX = Math.sin(effectiveAngle) * horizR;
+        const camZ = Math.cos(effectiveAngle) * horizR + 0.15;
+
+        camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.1);
+        camera.lookAt(0, 0.35, -0.2);
+
+        syncAllFloatingElements();
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      // Responsive Resize Handler
+      function onResize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const aspect = w / h;
+        camera.aspect = aspect;
+
+        const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+        const tanHalfV = Math.tan(vFovRad / 2);
+        const tanHalfH = tanHalfV * aspect;
+
+        const isPortrait = aspect < 0.85;
+        const distW = (isPortrait ? 5.15 : 4.65) / tanHalfH;
+        const distH = 3.55 / tanHalfV;
+        camControl.baseDist = Math.max(10.4, distW, distH);
+        if (isPortrait && !camControl.dragging) {
+          camControl.pitch = 0.9;
+        }
+
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+
+        const drawer = document.getElementById('side-drawer');
+        if (drawer && topBarEl) {
+          drawer.style.top = `${topBarEl.getBoundingClientRect().bottom + 8}px`;
+        }
+      }
+      window.addEventListener('resize', onResize);
+      setTimeout(onResize, 40);
+      onResize();
+
+      return {
+        terminalsMap,
+        pinElements,
+        ammeterLCD,
+        voltmeterLCD,
+        camControl,
+        setBoardMode,
+        addWireBetween,
+        clearAllWires,
+        setCurrentFlow,
+        setOnSwitchClick,
+        setOnKnobVoltageChange,
+        setKnobAngleFromVoltage,
+        onResize,
+        setSwitchClosed(closed) {
+          targetBladeAngle = closed ? 0.02 : 0.56;
+        }
+      };
+    })();
+
+    /* =========================================================
+       3. Experiment State Machine & Drag-and-Drop Wiring
+    ========================================================= */
+    const ExperimentApp = (() => {
+      const R1 = 6;
+      const R2 = 10;
+      const R3 = 20;
+
+      const SERIES_WIRES = [
+        { from: 'PSU_POS', to: 'SW_IN', color: 0xef4444, desc: '1. اسحب سلكًا من موجب المصدر (+) إلى طرف المفتاح S(1)' },
+        { from: 'SW_OUT', to: 'R1_A', color: 0xf59e0b, desc: '2. اسحب سلكًا من طرف المفتاح S(2) إلى بداية R₁' },
+        { from: 'R1_B', to: 'R2_A', color: 0xeab308, desc: '3. اسحب سلكًا من نهاية R₁ إلى بداية R₂' },
+        { from: 'R2_B', to: 'R3_A', color: 0x84cc16, desc: '4. اسحب سلكًا من نهاية R₂ إلى بداية R₃' },
+        { from: 'R3_B', to: 'AMM_POS', color: 0x10b981, desc: '5. اسحب سلكًا من نهاية R₃ إلى موجب الأميتر (+)' },
+        { from: 'AMM_NEG', to: 'PSU_NEG', color: 0x334155, desc: '6. اسحب سلكًا من سالب الأميتر (-) إلى سالب المصدر (-)' },
+        { from: 'VOLT_POS', to: 'R1_A', color: 0x0ea5e9, desc: '7. اسحب سلكًا من موجب الفولتميتر (+) إلى بداية R₁' },
+        { from: 'VOLT_NEG', to: 'R3_B', color: 0x6366f1, desc: '8. اسحب سلكًا من سالب الفولتميتر (-) إلى نهاية R₃' }
+      ];
+
+      const PARALLEL_WIRES = [
+        { from: 'PSU_POS', to: 'SW_IN', color: 0xef4444, desc: '1. اسحب سلكًا من موجب المصدر (+) إلى طرف المفتاح S(1)' },
+        { from: 'SW_OUT', to: 'NODE_X', color: 0xf59e0b, desc: '2. اسحب سلكًا من طرف المفتاح S(2) إلى النقطة (س)' },
+        { from: 'NODE_Y', to: 'AMM_POS', color: 0x10b981, desc: '3. اسحب سلكًا من النقطة (ص) إلى موجب الأميتر (+)' },
+        { from: 'AMM_NEG', to: 'PSU_NEG', color: 0x334155, desc: '4. اسحب سلكًا من سالب الأميتر (-) إلى سالب المصدر (-)' },
+        { from: 'VOLT_POS', to: 'NODE_X', color: 0x0ea5e9, desc: '5. اسحب سلكًا من موجب الفولتميتر (+) إلى النقطة (س)' },
+        { from: 'VOLT_NEG', to: 'NODE_Y', color: 0x6366f1, desc: '6. اسحب سلكًا من سالب الفولتميتر (-) إلى النقطة (ص)' }
+      ];
+
+      const appState = {
+        activePart: 1,
+        voltage: 3.60,
+        switchClosed: false,
+        series: { wireIdx: 0, recorded: false, compared: false, I: null, V: null, Rexp: null, Rtheo: 36.0 },
+        parallel: { wireIdx: 0, recorded: false, compared: false, I: null, V: null, Rexp: null, Rtheo: 3.16 }
+      };
+
+      const promptEl = document.getElementById('wb-prompt');
+      const feedbackEl = document.getElementById('wb-feedback');
+      const stageEl = document.getElementById('wb-stage');
+      const pinsLayer = document.getElementById('terminal-pins-layer');
+      const dragSvg = document.getElementById('drag-wire-svg');
+
+      function setFeedback(msg, tone = 'info') {
+        feedbackEl.textContent = msg;
+        feedbackEl.className = 'wb-feedback' + (tone !== 'info' ? ` ${tone}` : '');
+      }
+
+      // Build Interactive Terminal Pins with Drag-and-Drop Wire Drawing
+      function initTerminalPins() {
+        const shortLabelsMap = {
+          PSU_NEG: 'DC (-)',
+          PSU_POS: 'DC (+)',
+          SW_IN: 'S(1)',
+          SW_OUT: 'S(2)',
+          R1_A: 'بداية R₁',
+          R1_B: 'نهاية R₁',
+          R2_A: 'بداية R₂',
+          R2_B: 'نهاية R₂',
+          R3_A: 'بداية R₃',
+          R3_B: 'نهاية R₃',
+          AMM_NEG: 'A (-)',
+          AMM_POS: 'A (+)',
+          VOLT_NEG: 'V (-)',
+          VOLT_POS: 'V (+)',
+          NODE_X: '(س)',
+          NODE_Y: '(ص)'
+        };
+
+        pinsLayer.innerHTML = '';
+        Object.keys(Lab3D.terminalsMap).forEach((id) => {
+          const term = Lab3D.terminalsMap[id];
+          term.shortLabel = shortLabelsMap[id] || term.label;
+          const pin = document.createElement('div');
+          pin.className = 'terminal-pin';
+          pin.textContent = window.innerWidth <= 768 ? term.shortLabel : term.label;
+          pin.dataset.tid = id;
+          pinsLayer.appendChild(pin);
+          Lab3D.pinElements[id] = pin;
+
+          pin.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const partData = appState.activePart === 1 ? appState.series : appState.parallel;
+            const stepsList = appState.activePart === 1 ? SERIES_WIRES : PARALLEL_WIRES;
+            if (partData.wireIdx >= stepsList.length) return;
+
+            const step = stepsList[partData.wireIdx];
+            if (id !== step.from && id !== step.to) {
+              SoundFX.click();
+              setFeedback(`ابدأ السحب من أحد الطرفين المضيئين: (${Lab3D.terminalsMap[step.from].label}) أو (${Lab3D.terminalsMap[step.to].label})`, 'warn');
+              return;
+            }
+
+            const targetId = id === step.from ? step.to : step.from;
+            const targetPin = Lab3D.pinElements[targetId];
+            pin.classList.add('selected-pin');
+            SoundFX.click();
+
+            const startRect = pin.getBoundingClientRect();
+            const x1 = startRect.left + startRect.width / 2;
+            const y1 = startRect.top + startRect.height / 2;
+
+            dragSvg.innerHTML = `<line id="live-drag-line" x1="${x1}" y1="${y1}" x2="${e.clientX}" y2="${e.clientY}" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="8 6" />`;
+            const lineEl = document.getElementById('live-drag-line');
+
+            function onMove(ev) {
+              if (!lineEl) return;
+              lineEl.setAttribute('x2', ev.clientX);
+              lineEl.setAttribute('y2', ev.clientY);
+
+              const tRect = targetPin.getBoundingClientRect();
+              const tx = tRect.left + tRect.width / 2;
+              const ty = tRect.top + tRect.height / 2;
+              const dist = Math.hypot(ev.clientX - tx, ev.clientY - ty);
+              if (dist < 48) {
+                targetPin.classList.add('snap-ready');
+                lineEl.setAttribute('stroke', '#10b981');
+                lineEl.setAttribute('x2', tx);
+                lineEl.setAttribute('y2', ty);
+              } else {
+                targetPin.classList.remove('snap-ready');
+                lineEl.setAttribute('stroke', '#38bdf8');
+              }
+            }
+
+            function onUp(ev) {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              pin.classList.remove('selected-pin');
+              targetPin.classList.remove('snap-ready');
+              dragSvg.innerHTML = '';
+
+              const tRect = targetPin.getBoundingClientRect();
+              const tx = tRect.left + tRect.width / 2;
+              const ty = tRect.top + tRect.height / 2;
+              const dist = Math.hypot(ev.clientX - tx, ev.clientY - ty);
+
+              if (dist < 54) {
+                SoundFX.wireConnect();
+                Lab3D.addWireBetween(step.from, step.to, step.color);
+                partData.wireIdx++;
+                setFeedback(`تم توصيل السلك بنجاح (${partData.wireIdx}/${stepsList.length})!`, 'success');
+                renderActivePartUI();
+              } else {
+                setFeedback(`أفلت السلك فوق الطرف المضيء (${Lab3D.terminalsMap[targetId].label}) لإتمام التوصيل`, 'warn');
+              }
+            }
+
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
+        });
+      }
+
+      function updatePinHighlights() {
+        Object.values(Lab3D.pinElements).forEach((el) => el.classList.remove('target-glow', 'selected-pin', 'snap-ready'));
+        const partData = appState.activePart === 1 ? appState.series : appState.parallel;
+        const stepsList = appState.activePart === 1 ? SERIES_WIRES : PARALLEL_WIRES;
+        if (partData.wireIdx < stepsList.length) {
+          const step = stepsList[partData.wireIdx];
+          if (Lab3D.pinElements[step.from]) Lab3D.pinElements[step.from].classList.add('target-glow');
+          if (Lab3D.pinElements[step.to]) Lab3D.pinElements[step.to].classList.add('target-glow');
+        }
+      }
+
+      function updateInstrumentsReadings() {
+        const partData = appState.activePart === 1 ? appState.series : appState.parallel;
+        const stepsList = appState.activePart === 1 ? SERIES_WIRES : PARALLEL_WIRES;
+        const circuitComplete = partData.wireIdx >= stepsList.length;
+
+        document.getElementById('badge-psu-v').textContent = `${appState.voltage.toFixed(2)} V`;
+        document.getElementById('badge-switch-state').textContent = appState.switchClosed ? 'مغلق 🔒' : 'مفتوح 🔓';
+        Lab3D.setSwitchClosed(appState.switchClosed);
+
+        if (appState.switchClosed && circuitComplete) {
+          const rEq = appState.activePart === 1 ? (R1 + R2 + R3) : (1 / (1 / R1 + 1 / R2 + 1 / R3));
+          const currentA = appState.voltage / rEq;
+          const voltV = appState.voltage;
+
+          Lab3D.ammeterLCD.redraw(currentA.toFixed(2));
+          Lab3D.voltmeterLCD.redraw(voltV.toFixed(2));
+          document.getElementById('badge-ammeter-i').textContent = `${currentA.toFixed(2)} A`;
+          document.getElementById('badge-voltmeter-v').textContent = `${voltV.toFixed(2)} V`;
+          Lab3D.setCurrentFlow(true);
+        } else {
+          Lab3D.ammeterLCD.redraw('0.00');
+          Lab3D.voltmeterLCD.redraw('0.00');
+          document.getElementById('badge-ammeter-i').textContent = '0.00 A';
+          document.getElementById('badge-voltmeter-v').textContent = '0.00 V';
+          Lab3D.setCurrentFlow(false);
+        }
+      }
+
+      function recordCurrentReading() {
+        const partData = appState.activePart === 1 ? appState.series : appState.parallel;
+        const stepsList = appState.activePart === 1 ? SERIES_WIRES : PARALLEL_WIRES;
+        if (!appState.switchClosed || partData.wireIdx < stepsList.length) {
+          SoundFX.click();
+          setFeedback('أغلق المفتاح S أولًا لقراءة الأميتر والفولتميتر ثم سجّل القيم!', 'warn');
+          return;
+        }
+
+        const rEq = appState.activePart === 1 ? (R1 + R2 + R3) : (1 / (1 / R1 + 1 / R2 + 1 / R3));
+        const currentA = appState.voltage / rEq;
+        const voltV = appState.voltage;
+
+        partData.I = currentA;
+        partData.V = voltV;
+        partData.Rexp = voltV / currentA;
+        partData.Rtheo = rEq;
+        partData.recorded = true;
+
+        SoundFX.wireConnect();
+        setFeedback('تم تسجيل قراءة V و I وحساب R = V/I! افتح المفتاح S ثم اضغط «قارن بين القيمتين».', 'success');
+        renderActivePartUI();
+      }
+
+      function compareResistanceValues() {
+        const partData = appState.activePart === 1 ? appState.series : appState.parallel;
+        if (!partData.recorded) {
+          SoundFX.click();
+          setFeedback('سجّل قراءة V و I في الجدول أولًا قبل المقارنة!', 'warn');
+          return;
+        }
+        partData.compared = true;
+        SoundFX.success();
+        setFeedback('نعم، القيمة المحسوبة نظريًا والقيمة التجريبية متساويتان تقريبًا!', 'success');
+        renderActivePartUI();
+      }
+
+      function toggleSwitch() {
+        const partData = appState.activePart === 1 ? appState.series : appState.parallel;
+        const stepsList = appState.activePart === 1 ? SERIES_WIRES : PARALLEL_WIRES;
+
+        if (!appState.switchClosed && partData.wireIdx < stepsList.length) {
+          SoundFX.click();
+          setFeedback('أكمل توصيل جميع الأسلاك أولًا قبل إغلاق المفتاح S!', 'warn');
+          return;
+        }
+
+        appState.switchClosed = !appState.switchClosed;
+        SoundFX.switchSnap(appState.switchClosed);
+        updateInstrumentsReadings();
+
+        if (appState.switchClosed) {
+          setFeedback('الدائرة مغلقة! اضغط على «سجّل قراءة V و I» لتدوين القراءات في الجدول.', 'info');
+        } else if (partData.recorded && !partData.compared) {
+          setFeedback('تم فتح المفتاح S — اضغط على «قارن بين القيمتين» لإتمام المقارنة.', 'info');
+        } else if (partData.compared) {
+          setFeedback('تم فتح المفتاح S لحماية الدارة — القيم والمقارنة مدوّنة في الجدول.', 'success');
+        } else {
+          setFeedback('تم فتح المفتاح S قبل تسجيل القراءات! أغلقه مجددًا وسجّل V و I.', 'warn');
+        }
+        renderActivePartUI();
+      }
+
+      // Bind direct clicking on both the 3D switch mesh and its floating badge
+      Lab3D.setOnSwitchClick(toggleSwitch);
+      document.getElementById('lbl-switch').onclick = toggleSwitch;
+
+      // Bind direct 3D rotary wheel rotation on DC Power Supply
+      Lab3D.setOnKnobVoltageChange((newVolts) => {
+        if (Math.abs(newVolts - appState.voltage) > 0.01) {
+          SoundFX.click();
+          document.getElementById('psu-slider').value = newVolts;
+          document.getElementById('psu-slider-val').textContent = `${newVolts.toFixed(2)} V`;
+          setVoltage(newVolts);
+        }
+      });
+
+      function switchPart(partNum) {
+        if (partNum === 3) {
+          openSummaryPopup();
+          return;
+        }
+
+        appState.activePart = partNum;
+        appState.switchClosed = false;
+        Lab3D.setSwitchClosed(false);
+        Lab3D.setCurrentFlow(false);
+        Lab3D.clearAllWires();
+
+        if (partNum === 1) {
+          Lab3D.setBoardMode('series');
+          const count = appState.series.wireIdx;
+          for (let i = 0; i < count; i++) {
+            const w = SERIES_WIRES[i];
+            Lab3D.addWireBetween(w.from, w.to, w.color);
+          }
+          setFeedback('المفتاح S مفتوح والمصدر على جهد منخفض (3.60 V)', 'info');
+        } else if (partNum === 2) {
+          Lab3D.setBoardMode('parallel');
+          const count = appState.parallel.wireIdx;
+          for (let i = 0; i < count; i++) {
+            const w = PARALLEL_WIRES[i];
+            Lab3D.addWireBetween(w.from, w.to, w.color);
+          }
+          setFeedback('تأكد أن المفتاح S مفتوح، واسحب الأسلاك لتوصيل التوازي', 'info');
+        }
+
+        document.querySelectorAll('.step-pill').forEach((pill) => {
+          const p = Number(pill.dataset.part);
+          pill.classList.remove('active', 'done');
+          if (p === partNum) pill.classList.add('active');
+          else if ((p === 1 && appState.series.compared) || (p === 2 && appState.parallel.compared)) {
+            pill.classList.add('done');
+          }
+        });
+
+        document.getElementById('drawer-card-1').classList.toggle('active', partNum === 1);
+        document.getElementById('drawer-card-2').classList.toggle('active', partNum === 2);
+
+        updateInstrumentsReadings();
+        renderActivePartUI();
+      }
+
+      function renderActivePartUI() {
+        updatePinHighlights();
+
+        const isSeries = appState.activePart === 1;
+        const partData = isSeries ? appState.series : appState.parallel;
+        const stepsList = isSeries ? SERIES_WIRES : PARALLEL_WIRES;
+        const totalSteps = stepsList.length;
+        const isWired = partData.wireIdx >= totalSteps;
+
+        promptEl.textContent = isSeries
+          ? '🔌 الجزء 1: توصيل المقاومات على التوالي (R₁ = 6 Ω , R₂ = 10 Ω , R₃ = 20 Ω)'
+          : '🔀 الجزء 2: توصيل المقاومات على التوازي بين النقطتين (س) و (ص)';
+
+        if (!isWired) {
+          const curStep = stepsList[partData.wireIdx];
+          const pct = Math.round((partData.wireIdx / totalSteps) * 100);
+          stageEl.innerHTML = `
+            <div class="wire-controls">
+              <div class="wire-step-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <strong style="font-size:0.82rem; color:var(--accent-blue);">${curStep.desc}</strong>
+                  <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">الخطوة ${partData.wireIdx + 1} من ${totalSteps}</span>
+                </div>
+                <div class="wire-progress-track">
+                  <div class="wire-progress-fill" style="width:${pct}%;"></div>
+                </div>
+              </div>
+              <div class="btn-group">
+                <span style="font-size:0.78rem; color:var(--accent-emerald); font-weight:700;">👆 اسحب السلك بين الطرفين المضيئين</span>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        // Circuit is completely wired -> Interactive recording & comparison buttons
+        promptEl.textContent = isSeries
+          ? '📊 الجزء 1 (التوالي): أغلق المفتاح S، ثم اضغط «سجّل قراءة V و I» وافتح المفتاح ثم قارن القيمتين'
+          : '📊 الجزء 2 (التوازي): أغلق المفتاح S، ثم اضغط «سجّل قراءة V و I» وافتح المفتاح ثم قارن القيمتين';
+
+        const hasReading = partData.recorded && partData.I !== null;
+        const isCompared = partData.compared;
+        const iStr = hasReading ? `${partData.I.toFixed(2)} A` : '—';
+        const vStr = hasReading ? `${partData.V.toFixed(2)} V` : '—';
+        const rExpStr = hasReading ? `${partData.Rexp.toFixed(2)} Ω` : '—';
+
+        const theoFormulaHTML = isSeries
+          ? `<div class="math-ltr">R<sub>eq</sub> = R₁ + R₂ + R₃ = 6 + 10 + 20 = <span style="color:#10b981;">36.00 Ω</span></div>`
+          : `<div class="math-ltr"><span class="frac"><span class="num">1</span><span class="den">R<sub>eq</sub></span></span> = <span class="frac"><span class="num">1</span><span class="den">6</span></span> + <span class="frac"><span class="num">1</span><span class="den">10</span></span> + <span class="frac"><span class="num">1</span><span class="den">20</span></span> = <span class="frac"><span class="num">19</span><span class="den">60</span></span> &rArr; R<sub>eq</sub> = <span style="color:#10b981;">3.16 Ω</span></div>`;
+
+        stageEl.innerHTML = `
+          <div class="lab-record-wrap">
+            <div class="record-table-box">
+              <div class="record-meta">
+                <span>${isSeries ? 'جدول الجزء الأول: التوصيل على التوالي' : 'جدول الجزء الثاني: التوصيل على التوازي'}</span>
+                <span class="math-ltr">R₁ = 6 Ω , R₂ = 10 Ω , R₃ = 20 Ω</span>
+              </div>
+              <table class="doc-table">
+                <thead>
+                  <tr>
+                    <th>قراءة الأميتر (A)</th>
+                    <th>قراءة الفولتميتر (V)</th>
+                    <th>المقاومة المكافئة العملية (Ω) <span class="math-ltr">R = V / I</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="val-cell"><span class="math-ltr">${iStr}</span></td>
+                    <td class="val-cell"><span class="math-ltr">${vStr}</span></td>
+                    <td class="val-cell"><span class="math-ltr">${rExpStr}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="calc-compare-box">
+              <div>
+                <strong>إيجاد المقاومة المكافئة حسابيًا (نظريًا):</strong>
+                ${theoFormulaHTML}
+                ${isCompared && hasReading
+                  ? `<div style="color:var(--accent-emerald); font-weight:700; margin-top:2px;">✅ المقارنة (هل هما متساويتان؟): نعم، القيمة المحسوبة (${partData.Rtheo.toFixed(2)} Ω) تساوي القيمة التجريبية (${partData.Rexp.toFixed(2)} Ω) تقريبًا ضمن دقة قراءة الأجهزة.</div>`
+                  : ''}
+              </div>
+
+              <div class="btn-group" style="align-items:center;">
+                ${appState.switchClosed
+                  ? `<button class="action-cta amber" id="btn-record-iv">📝 سجّل قراءة V و I</button>`
+                  : ''}
+
+                ${hasReading && !isCompared
+                  ? `<button class="action-cta" id="btn-compare-vals">⚖️ قارن بين القيمتين</button>`
+                  : ''}
+
+                ${isCompared && isSeries
+                  ? `<button class="action-cta" id="btn-next-part2">🔀 الانتقال للجزء 2 (التوازي)</button>`
+                  : ''}
+
+                ${isCompared && !isSeries
+                  ? `<button class="action-cta" id="btn-next-summary">📊 عرض جدول المقارنة والاستنتاج النهائي</button>`
+                  : ''}
+
+                <span style="color:var(--accent-amber); font-weight:700; font-size:0.78rem;">
+                  👆 انقر على المفتاح S في المختبر ${appState.switchClosed ? 'لفتحه' : 'لإغلاقه'}
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const recBtn = document.getElementById('btn-record-iv');
+        if (recBtn) recBtn.onclick = recordCurrentReading;
+
+        const cmpBtn = document.getElementById('btn-compare-vals');
+        if (cmpBtn) cmpBtn.onclick = compareResistanceValues;
+
+        const nextP2 = document.getElementById('btn-next-part2');
+        if (nextP2) {
+          nextP2.onclick = () => {
+            SoundFX.click();
+            setFeedback('تم فك توصيل التوالي وتجميع المقاومات بين النقطتين (س) و (ص).', 'info');
+            switchPart(2);
+          };
+        }
+
+        const nextSum = document.getElementById('btn-next-summary');
+        if (nextSum) {
+          nextSum.onclick = () => {
+            SoundFX.success();
+            openSummaryPopup();
+          };
+        }
+      }
+
+      function openSummaryPopup() {
+        const s = appState.series;
+        const p = appState.parallel;
+        const bodyEl = document.getElementById('modal-summary-body');
+
+        bodyEl.innerHTML = `
+          <div class="summary-box" style="overflow-x:auto;">
+            <div style="color:var(--accent-emerald); font-weight:700; margin-bottom:8px;">
+              ✅ مقارنة المقاومة المكافئة العملية (<span class="math-ltr">R = V / I</span>) مع القيمة المحسوبة نظريًا (<span class="math-ltr">R<sub>eq</sub></span>):
+            </div>
+            <table class="doc-table" style="min-width:440px;">
+              <thead>
+                <tr>
+                  <th>طريقة التوصيل</th>
+                  <th>التيار الكلي (I)</th>
+                  <th>فرق الجهد (V)</th>
+                  <th>المقاومة العملية (V/I)</th>
+                  <th>المقاومة الحسابية (R<sub>eq</sub>)</th>
+                  <th>هل هما متساويتان؟</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>التوالي</strong></td>
+                  <td><span class="math-ltr">${s.recorded ? s.I.toFixed(2) + ' A' : '0.10 A'}</span></td>
+                  <td><span class="math-ltr">${s.recorded ? s.V.toFixed(2) + ' V' : '3.60 V'}</span></td>
+                  <td class="val-cell"><span class="math-ltr">${s.recorded ? s.Rexp.toFixed(2) + ' Ω' : '36.00 Ω'}</span></td>
+                  <td class="val-cell"><span class="math-ltr">36.00 Ω</span></td>
+                  <td style="color:var(--accent-emerald); font-weight:700;">نعم، متساويتان</td>
+                </tr>
+                <tr>
+                  <td><strong>التوازي</strong></td>
+                  <td><span class="math-ltr">${p.recorded ? p.I.toFixed(2) + ' A' : '1.14 A'}</span></td>
+                  <td><span class="math-ltr">${p.recorded ? p.V.toFixed(2) + ' V' : '3.60 V'}</span></td>
+                  <td class="val-cell"><span class="math-ltr">${p.recorded ? p.Rexp.toFixed(2) + ' Ω' : '3.16 Ω'}</span></td>
+                  <td class="val-cell"><span class="math-ltr">3.16 Ω</span></td>
+                  <td style="color:var(--accent-emerald); font-weight:700;">نعم، متساويتان</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="summary-box" style="display:flex; flex-direction:column; gap:6px;">
+            <strong style="color:var(--accent-blue);">💡 الاستنتاج العلمي:</strong>
+            <p>1. في <strong>التوصيل على التوالي</strong>: المقاومة المكافئة تساوي مجموع المقاومات (<span class="math-ltr">R<sub>eq</sub> = R₁ + R₂ + R₃ = 36.00 Ω</span>) وتكون <strong>أكبر</strong> من أكبر مقاومة في الدارة.</p>
+            <p>2. في <strong>التوصيل على التوازي</strong>: مقلوب المقاومة المكافئة يساوي مجموع مقلوبات المقاومات (<span class="math-ltr">1/R<sub>eq</sub> = 1/R₁ + 1/R₂ + 1/R₃ &rArr; R<sub>eq</sub> = 3.16 Ω</span>) وتكون <strong>أصغر</strong> من أصغر مقاومة في الدارة.</p>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div class="btn-group">
+              <button class="action-cta secondary" id="popup-back-p1">🔗 الجزء 1 (التوالي)</button>
+              <button class="action-cta secondary" id="popup-back-p2">🔀 الجزء 2 (التوازي)</button>
+            </div>
+            <button class="action-cta danger" data-close="modal-summary">✕ إغلاق</button>
+          </div>
+        `;
+
+        document.getElementById('modal-summary').classList.add('open');
+
+        document.getElementById('popup-back-p1').onclick = () => {
+          SoundFX.click();
+          document.getElementById('modal-summary').classList.remove('open');
+          switchPart(1);
+        };
+        document.getElementById('popup-back-p2').onclick = () => {
+          SoundFX.click();
+          document.getElementById('modal-summary').classList.remove('open');
+          switchPart(2);
+        };
+        bodyEl.querySelectorAll('[data-close]').forEach((btn) => {
+          btn.onclick = () => {
+            SoundFX.click();
+            document.getElementById(btn.dataset.close).classList.remove('open');
+          };
+        });
+      }
+
+      function setVoltage(v) {
+        appState.voltage = v;
+        Lab3D.setKnobAngleFromVoltage(v);
+        updateInstrumentsReadings();
+        if (appState.switchClosed) renderActivePartUI();
+      }
+
+      function resetAll() {
+        SoundFX.click();
+        appState.voltage = 3.60;
+        appState.switchClosed = false;
+        appState.series = { wireIdx: 0, recorded: false, compared: false, I: null, V: null, Rexp: null, Rtheo: 36.0 };
+        appState.parallel = { wireIdx: 0, recorded: false, compared: false, I: null, V: null, Rexp: null, Rtheo: 3.16 };
+        document.getElementById('psu-slider').value = 3.6;
+        document.getElementById('psu-slider-val').textContent = '3.60 V';
+        switchPart(1);
+      }
+
+      initTerminalPins();
+      switchPart(1);
+
+      return { switchPart, setVoltage, resetAll };
+    })();
+
+    /* =========================================================
+       4. Top Bar & Modals Event Listeners
+    ========================================================= */
+    document.querySelectorAll('.step-pill').forEach((btn) => {
+      btn.onclick = () => {
+        SoundFX.click();
+        ExperimentApp.switchPart(Number(btn.dataset.part));
+      };
+    });
+
+    const drawer = document.getElementById('side-drawer');
+    document.getElementById('drawer-toggle').onclick = () => {
+      SoundFX.click();
+      Lab3D.onResize();
+      drawer.classList.toggle('collapsed');
+    };
+    document.getElementById('drawer-close').onclick = () => {
+      SoundFX.click();
+      drawer.classList.add('collapsed');
+    };
+
+    document.getElementById('btn-schematic').onclick = () => {
+      SoundFX.click();
+      document.getElementById('modal-schematic').classList.add('open');
+    };
+
+    document.getElementById('btn-labels-mode').onclick = (e) => {
+      SoundFX.click();
+      const hidden = document.body.classList.toggle('hide-extra-labels');
+      e.currentTarget.style.borderColor = hidden ? 'var(--accent-amber)' : '';
+    };
+
+    const openVoltageModal = () => {
+      SoundFX.click();
+      document.getElementById('modal-voltage').classList.add('open');
+    };
+    document.getElementById('btn-voltage-modal').onclick = openVoltageModal;
+    document.getElementById('lbl-psu').onclick = openVoltageModal;
+
+    const psuSlider = document.getElementById('psu-slider');
+    const psuSliderVal = document.getElementById('psu-slider-val');
+    psuSlider.oninput = () => {
+      const v = parseFloat(psuSlider.value);
+      psuSliderVal.textContent = `${v.toFixed(2)} V`;
+      ExperimentApp.setVoltage(v);
+    };
+    document.getElementById('btn-psu-default').onclick = () => {
+      SoundFX.click();
+      psuSlider.value = 3.6;
+      psuSliderVal.textContent = '3.60 V';
+      ExperimentApp.setVoltage(3.60);
+    };
+
+    document.getElementById('btn-camera-view').onclick = () => {
+      SoundFX.click();
+      Lab3D.camControl.isTopView = !Lab3D.camControl.isTopView;
+      if (!Lab3D.camControl.isTopView) {
+        Lab3D.camControl.angleY = 0;
+        Lab3D.camControl.pitch = 0.82;
+      }
+    };
+
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.onclick = () => {
+        SoundFX.click();
+        document.getElementById(btn.dataset.close).classList.remove('open');
+      };
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    });
+
+    document.getElementById('btn-sound').onclick = (e) => {
+      const muted = SoundFX.toggleMute();
+      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+    };
+
+    document.getElementById('btn-reset').onclick = () => {
+      ExperimentApp.resetAll();
+    };
+  </script>
+</body>
+</html>
